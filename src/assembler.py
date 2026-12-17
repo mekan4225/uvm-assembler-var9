@@ -54,12 +54,57 @@ def assemble_text(source_text: str) -> list[dict]:
     return instructions
 
 
-def format_ir(instructions: list[dict]) -> str:
-    """Форматирует промежуточное представление для вывода на экран."""
+def encode_instruction(instr: dict) -> bytes:
+    """Кодирует одну инструкцию IR в машинный код (little-endian)."""
+    opcode = instr["A"]
+    if opcode == 33:  # LOAD_CONST: A(0..6), B(7..17), C(18..22) -> 3 байта
+        val = (
+            (opcode & 0x7F)
+            | ((instr["B"] & 0x7FF) << 7)
+            | ((instr["C"] & 0x1F) << 18)
+        )
+        return val.to_bytes(3, byteorder="little")
+
+    if opcode == 36:  # READ_MEM: A(0..6), B(7..11), C(12..16) -> 3 байта
+        val = (
+            (opcode & 0x7F)
+            | ((instr["B"] & 0x1F) << 7)
+            | ((instr["C"] & 0x1F) << 12)
+        )
+        return val.to_bytes(3, byteorder="little")
+
+    if opcode == 6:  # WRITE_MEM: A(0..6), B(7..11), C(12..25), D(26..30) -> 4 байта
+        val = (
+            (opcode & 0x7F)
+            | ((instr["B"] & 0x1F) << 7)
+            | ((instr["C"] & 0x3FFF) << 12)
+            | ((instr["D"] & 0x1F) << 26)
+        )
+        return val.to_bytes(4, byteorder="little")
+
+    if opcode == 70:  # LE: A(0..6), B(7..20), C(21..25), D(26..30) -> 4 байта
+        val = (
+            (opcode & 0x7F)
+            | ((instr["B"] & 0x3FFF) << 7)
+            | ((instr["C"] & 0x1F) << 21)
+            | ((instr["D"] & 0x1F) << 26)
+        )
+        return val.to_bytes(4, byteorder="little")
+
+    raise ValueError(f"Неизвестный код операции: {opcode}")
+
+
+def encode_program(instructions: list[dict]) -> list[bytes]:
+    """Кодирует список инструкций IR в список байтовых последовательностей."""
+    return [encode_instruction(instr) for instr in instructions]
+
+
+def format_bytes(encoded_list: list[bytes]) -> str:
+    """Форматирует байты команд в шестнадцатеричном виде."""
     lines = []
-    for instr in instructions:
-        fields_str = ", ".join(f"{k}={v}" for k, v in instr.items())
-        lines.append(f"({fields_str})")
+    for chunk in encoded_list:
+        hex_str = ", ".join(f"0x{byte:02X}" for byte in chunk)
+        lines.append(hex_str)
     return "\n".join(lines)
 
 
@@ -77,12 +122,17 @@ def main() -> None:
         with open(args.source, "r", encoding="utf-8") as file:
             source_code = file.read()
         ir = assemble_text(source_code)
+        encoded = encode_program(ir)
+        binary_data = b"".join(encoded)
+        with open(args.output, "wb") as out_file:
+            out_file.write(binary_data)
     except (OSError, ValueError) as error:
         print(f"Ошибка: {error}", file=sys.stderr)
         sys.exit(1)
 
+    print(f"Ассемблировано команд: {len(ir)}")
     if args.test:
-        print(format_ir(ir))
+        print(format_bytes(encoded))
 
 
 if __name__ == "__main__":
