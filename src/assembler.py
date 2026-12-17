@@ -3,11 +3,16 @@
 import argparse
 import sys
 
+OP_LOAD_CONST = 33
+OP_READ_MEM = 36
+OP_WRITE_MEM = 6
+OP_LE = 70
+
 MNEMONICS = {
-    "LOAD_CONST": (33, ["B", "C"]),
-    "READ_MEM": (36, ["B", "C"]),
-    "WRITE_MEM": (6, ["B", "C", "D"]),
-    "LE": (70, ["B", "C", "D"]),
+    "LOAD_CONST": (OP_LOAD_CONST, ["B", "C"]),
+    "READ_MEM": (OP_READ_MEM, ["B", "C"]),
+    "WRITE_MEM": (OP_WRITE_MEM, ["B", "C", "D"]),
+    "LE": (OP_LE, ["B", "C", "D"]),
 }
 
 
@@ -57,7 +62,7 @@ def assemble_text(source_text: str) -> list[dict]:
 def encode_instruction(instr: dict) -> bytes:
     """Кодирует одну инструкцию IR в машинный код (little-endian)."""
     opcode = instr["A"]
-    if opcode == 33:  # LOAD_CONST: A(0..6), B(7..17), C(18..22) -> 3 байта
+    if opcode == OP_LOAD_CONST:
         val = (
             (opcode & 0x7F)
             | ((instr["B"] & 0x7FF) << 7)
@@ -65,7 +70,7 @@ def encode_instruction(instr: dict) -> bytes:
         )
         return val.to_bytes(3, byteorder="little")
 
-    if opcode == 36:  # READ_MEM: A(0..6), B(7..11), C(12..16) -> 3 байта
+    if opcode == OP_READ_MEM:
         val = (
             (opcode & 0x7F)
             | ((instr["B"] & 0x1F) << 7)
@@ -73,7 +78,7 @@ def encode_instruction(instr: dict) -> bytes:
         )
         return val.to_bytes(3, byteorder="little")
 
-    if opcode == 6:  # WRITE_MEM: A(0..6), B(7..11), C(12..25), D(26..30) -> 4 байта
+    if opcode == OP_WRITE_MEM:
         val = (
             (opcode & 0x7F)
             | ((instr["B"] & 0x1F) << 7)
@@ -82,7 +87,7 @@ def encode_instruction(instr: dict) -> bytes:
         )
         return val.to_bytes(4, byteorder="little")
 
-    if opcode == 70:  # LE: A(0..6), B(7..20), C(21..25), D(26..30) -> 4 байта
+    if opcode == OP_LE:
         val = (
             (opcode & 0x7F)
             | ((instr["B"] & 0x3FFF) << 7)

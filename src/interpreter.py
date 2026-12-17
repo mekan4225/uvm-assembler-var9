@@ -6,12 +6,18 @@ import sys
 
 MEMORY_SIZE = 65536
 REGISTERS_COUNT = 64
+RANGE_PARTS_COUNT = 2
+
+OP_LOAD_CONST = 33
+OP_READ_MEM = 36
+OP_WRITE_MEM = 6
+OP_LE = 70
 
 
 def parse_range(range_str: str) -> tuple[int, int]:
     """Разбирает строку диапазона адресов вида 'start:end'."""
     parts = range_str.split(":")
-    if len(parts) != 2:
+    if len(parts) != RANGE_PARTS_COUNT:
         raise ValueError("Диапазон памяти должен быть в формате 'start:end'")
     start, end = int(parts[0], 0), int(parts[1], 0)
     if start < 0 or end > MEMORY_SIZE or start >= end:
@@ -48,25 +54,25 @@ class UVMInterpreter:
             return False
 
         opcode = self.memory[self.pc] & 0x7F
-        if opcode == 33:  # LOAD_CONST
+        if opcode == OP_LOAD_CONST:
             word = self._read_word(3)
             const_val = (word >> 7) & 0x7FF
             reg_c = (word >> 18) & 0x1F
             self.registers[reg_c] = const_val
-        elif opcode == 36:  # READ_MEM
+        elif opcode == OP_READ_MEM:
             word = self._read_word(3)
             reg_b = (word >> 7) & 0x1F
             reg_c = (word >> 12) & 0x1F
             addr = self.registers[reg_b]
             self.registers[reg_c] = self.memory[addr]
-        elif opcode == 6:  # WRITE_MEM
+        elif opcode == OP_WRITE_MEM:
             word = self._read_word(4)
             reg_b = (word >> 7) & 0x1F
             offset_c = (word >> 12) & 0x3FFF
             reg_d = (word >> 26) & 0x1F
             addr = self.registers[reg_b] + offset_c
             self.memory[addr] = self.registers[reg_d]
-        elif opcode == 70:  # LE (меньше или равно)
+        elif opcode == OP_LE:
             word = self._read_word(4)
             offset_b = (word >> 7) & 0x3FFF
             reg_c = (word >> 21) & 0x1F
@@ -88,7 +94,9 @@ class UVMInterpreter:
 
 def main() -> None:
     """Точка входа CLI-приложения интерпретатора."""
-    parser = argparse.ArgumentParser(description="Интерпретатор УВМ (Вариант 9)")
+    parser = argparse.ArgumentParser(
+        description="Интерпретатор УВМ (Вариант 9)"
+    )
     parser.add_argument("binary", help="Путь к двоичному файлу программы")
     parser.add_argument("dump", help="Путь к выходному JSON-файлу дампа")
     parser.add_argument("mem_range", help="Диапазон адресов памяти (start:end)")
@@ -112,7 +120,10 @@ def main() -> None:
         print(f"Ошибка выполнения: {error}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"Выполнение завершено. Дамп памяти [{start}:{end}] сохранён в {args.dump}")
+    print(
+        f"Выполнение завершено. Дамп памяти [{start}:{end}] "
+        f"сохранён в {args.dump}"
+    )
 
 
 if __name__ == "__main__":
