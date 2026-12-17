@@ -1,0 +1,21 @@
+; Пример 2: запись массива [10, 20, 30] в обратном порядке по адресам 510..512
+LOAD_CONST 500, 1
+LOAD_CONST 10, 2
+WRITE_MEM 1, 0, 2
+LOAD_CONST 20, 2
+WRITE_MEM 1, 1, 2
+LOAD_CONST 30, 2
+WRITE_MEM 1, 2, 2
+
+LOAD_CONST 510, 3
+LOAD_CONST 502, 4
+READ_MEM 4, 2
+WRITE_MEM 3, 0, 2     ; mem[510] = 30
+
+LOAD_CONST 501, 4
+READ_MEM 4, 2
+WRITE_MEM 3, 1, 2     ; mem[511] = 20
+
+LOAD_CONST 500, 4
+READ_MEM 4, 2
+WRITE_MEM 3, 2, 2     ; mem[512] = 10
