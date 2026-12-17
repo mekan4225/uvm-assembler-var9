@@ -26,6 +26,7 @@ class UVMInterpreter:
         self.memory = [0] * MEMORY_SIZE
         self.registers = [0] * REGISTERS_COUNT
         self.pc = 0
+        self.program_end = 0
 
     def load_program(self, binary_data: bytes) -> None:
         """Загружает байт-код программы в начало памяти команд и данных."""
@@ -65,8 +66,17 @@ class UVMInterpreter:
             reg_d = (word >> 26) & 0x1F
             addr = self.registers[reg_b] + offset_c
             self.memory[addr] = self.registers[reg_d]
+        elif opcode == 70:  # LE (меньше или равно)
+            word = self._read_word(4)
+            offset_b = (word >> 7) & 0x3FFF
+            reg_c = (word >> 21) & 0x1F
+            reg_d = (word >> 26) & 0x1F
+            addr = self.registers[reg_d] + offset_b
+            self.registers[reg_c] = int(
+                self.registers[reg_c] <= self.memory[addr]
+            )
         else:
-            raise RuntimeError(f"Неизвестный или неподдерживаемый опкод: {opcode}")
+            raise RuntimeError(f"Неизвестный опкод: {opcode}")
 
         return True
 
